@@ -33,6 +33,7 @@ function App() {
   const [type, setType] = useState('flowchart')
   const [diagram, setDiagram] = useState(() => createDiagram(starterNotes, 'flowchart'))
   const [isGenerating, setIsGenerating] = useState(false)
+  const [isExporting, setIsExporting] = useState(false)
   const [status, setStatus] = useState('Ready')
   const canvasRef = useRef(null)
 
@@ -48,33 +49,59 @@ function App() {
     }, 420)
   }
 
-  const downloadPng = async () => {
-    if (!canvasRef.current) return
-    setStatus('Preparing PNG...')
-    const dataUrl = await toPng(canvasRef.current, {
+  const fileName = (extension) => {
+    const slug = diagram.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+    return `${slug || 'diagram'}.${extension}`
+  }
+
+  const renderPng = () =>
+    toPng(canvasRef.current, {
       cacheBust: true,
       pixelRatio: 2,
       backgroundColor: '#fffdf7',
     })
-    const link = document.createElement('a')
-    link.download = `${diagram.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'diagram'}.png`
-    link.href = dataUrl
-    link.click()
-    setStatus('PNG downloaded')
+
+  const downloadPng = async () => {
+    if (!canvasRef.current || isExporting) return
+    setIsExporting(true)
+    setStatus('Preparing PNG...')
+    try {
+      const dataUrl = await renderPng()
+      const link = document.createElement('a')
+      link.download = fileName('png')
+      link.href = dataUrl
+      link.click()
+      setStatus('PNG downloaded')
+    } catch {
+      setStatus('PNG export failed. Please try again.')
+    } finally {
+      setIsExporting(false)
+    }
   }
 
   const downloadPdf = async () => {
-    if (!canvasRef.current) return
+    if (!canvasRef.current || isExporting) return
+    setIsExporting(true)
     setStatus('Preparing PDF...')
-    const dataUrl = await toPng(canvasRef.current, {
-      cacheBust: true,
-      pixelRatio: 2,
-      backgroundColor: '#fffdf7',
-    })
-    const pdf = new jsPDF({ orientation: 'landscape', unit: 'px', format: [1280, 860] })
-    pdf.addImage(dataUrl, 'PNG', 40, 40, 1200, 780)
-    pdf.save(`${diagram.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'diagram'}.pdf`)
-    setStatus('PDF downloaded')
+    try {
+      // Size the page to the diagram (plus a 40px margin) so tall diagrams
+      // such as mind maps and timelines are not squashed into a fixed box.
+      const { offsetWidth: width, offsetHeight: height } = canvasRef.current
+      const dataUrl = await renderPng()
+      const margin = 40
+      const pdf = new jsPDF({
+        orientation: width >= height ? 'landscape' : 'portrait',
+        unit: 'px',
+        format: [width + margin * 2, height + margin * 2],
+      })
+      pdf.addImage(dataUrl, 'PNG', margin, margin, width, height)
+      pdf.save(fileName('pdf'))
+      setStatus('PDF downloaded')
+    } catch {
+      setStatus('PDF export failed. Please try again.')
+    } finally {
+      setIsExporting(false)
+    }
   }
 
   return (
@@ -153,8 +180,8 @@ function App() {
 
           <div className="panel export-panel">
             <h2><Download size={19} /> Download</h2>
-            <button onClick={downloadPng}><Download size={18} /> PNG</button>
-            <button onClick={downloadPdf}><FileDown size={18} /> PDF</button>
+            <button onClick={downloadPng} disabled={isExporting}><Download size={18} /> PNG</button>
+            <button onClick={downloadPdf} disabled={isExporting}><FileDown size={18} /> PDF</button>
           </div>
         </aside>
 
