@@ -21,6 +21,17 @@ describe('splitNotes', () => {
     expect(splitNotes('- Alpha\n* Beta\n• Gamma\n2. Delta')).toEqual(['Alpha', 'Beta', 'Gamma', 'Delta'])
   })
 
+  it('drops list numbers written with a closing bracket', () => {
+    expect(splitNotes('1) Mix\n2) Heat')).toEqual(['Mix', 'Heat'])
+  })
+
+  it('keeps a year at the start of a line', () => {
+    expect(splitNotes('1914: War begins\n- 1945 - War ends')).toEqual([
+      '1914: War begins',
+      '1945 - War ends',
+    ])
+  })
+
   it('ignores blank lines', () => {
     expect(splitNotes('\n\n  \nOnly line\n\n')).toEqual(['Only line'])
   })
@@ -92,6 +103,16 @@ describe('createDiagram', () => {
     const d = createDiagram(notes, 'flowchart')
     expect(d.process).toHaveLength(7)
     expect(d.timeline.length).toBeLessThanOrEqual(7)
+  })
+
+  it('builds the timeline from years at the start of each line', () => {
+    const notes = '1914: World War I begins\n1918: The Armistice ends the war\n1939: World War II begins'
+    const d = createDiagram(notes, 'timeline')
+    expect(d.timeline).toEqual([
+      { date: '1914', text: 'World War I begins' },
+      { date: '1918', text: 'The Armistice ends the war' },
+      { date: '1939', text: 'World War II begins' },
+    ])
   })
 
   it('labels timeline items as steps when the notes have no dates', () => {

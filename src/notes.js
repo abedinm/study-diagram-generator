@@ -60,7 +60,10 @@ function titleCase(value) {
 export function splitNotes(notes) {
   return notes
     .split(/\n|(?<=[.!?])\s+/)
-    .map((line) => line.replace(/^\s*[-*•]?\s*\d*\.?\s*/, '').trim())
+    // Drop a leading bullet and a short list number ("1." / "2)"), but keep a
+    // number that is part of the text, such as a year starting a timeline
+    // line ("1914: War begins").
+    .map((line) => line.replace(/^\s*(?:[-*•]\s*)?(?:\d{1,3}[.)](?=\s|$)\s*)?/, '').trim())
     .filter(Boolean)
 }
 
