@@ -23,6 +23,14 @@ npm install
 npm run dev
 ```
 
+## Test
+
+```bash
+npm test
+```
+
+Unit tests cover the note parsing in `src/notes.js`.
+
 ## Build
 
 ```bash
@@ -36,3 +44,4 @@ npm run build
 - Lucide React
 - html-to-image
 - jsPDF
+- Vitest (unit tests)
