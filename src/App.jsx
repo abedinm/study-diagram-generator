@@ -38,6 +38,9 @@ function App() {
   const canvasRef = useRef(null)
 
   const activeType = useMemo(() => diagramTypes.find((item) => item.id === type), [type])
+  // The type chosen on the left only takes effect on Generate; the preview
+  // (and any PNG/PDF download) still shows the last generated diagram.
+  const shownType = diagramTypes.find((item) => item.id === diagram.type) || activeType
 
   const generate = () => {
     setIsGenerating(true)
@@ -189,7 +192,10 @@ function App() {
           <div className="preview-toolbar">
             <div>
               <span>Preview</span>
-              <strong>{activeType.label}</strong>
+              <strong>{shownType.label}</strong>
+              {shownType.id !== type && (
+                <small className="preview-hint">Press Generate to switch to {activeType.label}</small>
+              )}
             </div>
             <div className="keyword-row">
               {diagram.keywords.slice(0, 4).map((keyword) => <span key={keyword}>{keyword}</span>)}

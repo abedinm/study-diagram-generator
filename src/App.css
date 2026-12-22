@@ -51,6 +51,13 @@
   font-weight: 900;
 }
 
+.preview-hint {
+  display: block;
+  color: #8a4b08;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
 .brand small,
 .preview-toolbar span,
 .status {
